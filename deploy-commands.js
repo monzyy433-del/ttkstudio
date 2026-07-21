@@ -1,5 +1,15 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const { REST, Routes, SlashCommandBuilder } = require('discord.js');
+
+const clientId = process.env.CLIENT_ID;
+const token = process.env.DISCORD_TOKEN;
+
+if (!token) {
+  throw new Error('DISCORD_TOKEN environment variable is not set. Copy .env.sample to .env and fill in your token.');
+}
+if (!clientId) {
+  throw new Error('CLIENT_ID environment variable is not set. Copy .env.sample to .env and fill in your client ID.');
+}
 
 const commands = [
   new SlashCommandBuilder()
@@ -26,21 +36,21 @@ const commands = [
         .setRequired(true)),
   new SlashCommandBuilder()
     .setName('doneall')
-    .setDescription('Tandai semua request sebagai selesai (admin)')
+    .setDescription('Tandai semua request sebagai selesai (admin)'),
+  new SlashCommandBuilder()
+    .setName('join')
+    .setDescription('Bergabung ke voice channel kamu'),
+  new SlashCommandBuilder()
+    .setName('m')
+    .setDescription('Kirim pesan teks ke channel ini')
+    .addStringOption(option =>
+      option.setName('teks')
+        .setDescription('Pesan yang ingin dikirim bot')
+        .setRequired(true))
 ];
 
-const token = process.env.DISCORD_TOKEN;
-const clientId = process.env.CLIENT_ID;
-if (!token) {
-  console.error('ERROR: DISCORD_TOKEN environment variable is not set.');
-  process.exit(1);
-}
-if (!clientId) {
-  console.error('ERROR: CLIENT_ID environment variable is not set.');
-  process.exit(1);
-}
-
-const rest = new REST({ version: '10' }).setToken(token);
+// Read token and client id from environment variables
+const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
 
 (async () => {
   try {
