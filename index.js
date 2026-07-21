@@ -1,9 +1,10 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder, PermissionsBitField } = require('discord.js');
+const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const fs = require('fs');
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages]
 });
 
 const TOKEN = process.env.DISCORD_TOKEN;
@@ -74,6 +75,22 @@ client.once('ready', async () => {
     {
       name: 'doneall',
       description: 'Tandai semua request sebagai selesai (admin)'
+    },
+    {
+      name: 'join',
+      description: 'Bergabung ke voice channel kamu'
+    },
+    {
+      name: 'm',
+      description: 'Kirim pesan teks ke channel ini',
+      options: [
+        {
+          name: 'teks',
+          type: 3,
+          description: 'Pesan yang ingin dikirim bot',
+          required: true
+        }
+      ]
     }
   ]);
 });
@@ -194,6 +211,52 @@ client.on('interactionCreate', async interaction => {
     }
 
     return interaction.reply(`✅ Berhasil menandai semua (${count}) request sebagai selesai`);
+  }
+
+  if (interaction.commandName === 'join') {
+    if (!interaction.inGuild() || !interaction.member?.voice?.channel) {
+      return interaction.reply('❌ Kamu harus berada di voice channel dulu');
+    }
+
+    const channel = interaction.member.voice.channel;
+    const existing = getVoiceConnection(interaction.guild.id);
+
+    if (existing && existing.joinConfig.channelId === channel.id) {
+      return interaction.reply(`✅ Bot sudah berada di ${channel.name}`);
+    }
+
+    if (existing) {
+      existing.destroy();
+    }
+
+    const connection = joinVoiceChannel({
+      channelId: channel.id,
+      guildId: channel.guild.id,
+      adapterCreator: channel.guild.voiceAdapterCreator,
+      selfDeaf: false
+    });
+
+    try {
+      await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
+      return interaction.reply(`✅ Bot berhasil join ke ${channel.name}`);
+    } catch (error) {
+      connection.destroy();
+      return interaction.reply('❌ Gagal join ke voice channel');
+    }
+  }
+
+  if (interaction.commandName === 'm') {
+    const teks = interaction.options.getString('teks');
+    if (!teks) {
+      return interaction.reply('❌ Pesan tidak boleh kosong');
+    }
+
+    if (!interaction.channel) {
+      return interaction.reply('❌ Tidak bisa mengirim pesan di channel ini');
+    }
+
+    await interaction.channel.send(teks);
+    return interaction.reply({ content: '✅ Pesan berhasil dikirim', ephemeral: true });
   }
 });
 
