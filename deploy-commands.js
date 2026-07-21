@@ -1,3 +1,4 @@
+﻿require('dotenv').config();
 const { REST, Routes, SlashCommandBuilder } = require('discord.js');
 
 const commands = [
@@ -28,14 +29,24 @@ const commands = [
     .setDescription('Tandai semua request sebagai selesai (admin)')
 ];
 
-// Read token and client id from environment variables
-const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
+const token = process.env.DISCORD_TOKEN;
+const clientId = process.env.CLIENT_ID;
+if (!token) {
+  console.error('ERROR: DISCORD_TOKEN environment variable is not set.');
+  process.exit(1);
+}
+if (!clientId) {
+  console.error('ERROR: CLIENT_ID environment variable is not set.');
+  process.exit(1);
+}
+
+const rest = new REST({ version: '10' }).setToken(token);
 
 (async () => {
   try {
     console.log('Deploying commands...');
     await rest.put(
-      Routes.applicationCommands(process.env.CLIENT_ID || 'CLIENT_ID_KAMU'),
+      Routes.applicationCommands(clientId),
       { body: commands },
     );
     console.log('Berhasil deploy!');

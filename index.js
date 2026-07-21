@@ -1,3 +1,4 @@
+﻿require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder, PermissionsBitField } = require('discord.js');
 const fs = require('fs');
 
@@ -5,15 +6,17 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds]
 });
 
-// Configure via environment variables to avoid leaking your token to GitHub
 const TOKEN = process.env.DISCORD_TOKEN;
 const CHANNEL_ID = process.env.CHANNEL_ID;
 if (!TOKEN) {
   console.error('ERROR: DISCORD_TOKEN environment variable is not set.');
   process.exit(1);
 }
+if (!CHANNEL_ID) {
+  console.error('ERROR: CHANNEL_ID environment variable is not set.');
+  process.exit(1);
+}
 
-// load data (support legacy array -> convert to { requests, done })
 let storage = { requests: [], done: [] };
 if (fs.existsSync('./data.json')) {
   try {
@@ -35,44 +38,42 @@ client.once('ready', async () => {
 
   await client.application.commands.set([
     {
-      name: "req",
-      description: "Request lagu",
+      name: 'req',
+      description: 'Request lagu',
       options: [
         {
-          name: "judul",
+          name: 'judul',
           type: 3,
-          description: "Judul lagu (1 kata)",
+          description: 'Judul lagu (1 kata)',
           required: true
         },
         {
-          name: "link",
+          name: 'link',
           type: 3,
-          description: "Link lagu",
+          description: 'Link lagu',
           required: true
         }
       ]
     },
     {
-      name: "list",
-      description: "Lihat semua request lagu"
-    }
-    ,
+      name: 'list',
+      description: 'Lihat semua request lagu'
+    },
     {
-      name: "done",
-      description: "Tandai request sebagai selesai (admin)",
+      name: 'done',
+      description: 'Tandai request sebagai selesai (admin)',
       options: [
         {
-          name: "judul",
+          name: 'judul',
           type: 3,
-          description: "Judul lagu (1 kata)",
+          description: 'Judul lagu (1 kata)',
           required: true
         }
       ]
-    }
-    ,
+    },
     {
-      name: "doneall",
-      description: "Tandai semua request sebagai selesai (admin)"
+      name: 'doneall',
+      description: 'Tandai semua request sebagai selesai (admin)'
     }
   ]);
 });
@@ -80,18 +81,14 @@ client.once('ready', async () => {
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  // ========================
-  // COMMAND /req
-  // ========================
   if (interaction.commandName === 'req') {
-    let judul = interaction.options.getString('judul').toLowerCase();
-    let link = interaction.options.getString('link');
+    const judul = interaction.options.getString('judul').toLowerCase();
+    const link = interaction.options.getString('link');
 
-    if (judul.includes(" ")) {
-      return interaction.reply("❌ Judul harus 1 kata saja");
+    if (judul.includes(' ')) {
+      return interaction.reply('❌ Judul harus 1 kata saja');
     }
 
-    // cek di requests aktif atau history done
     if (storage.requests.some(item => item.judul === judul) || storage.done.some(item => item.judul === judul)) {
       return interaction.reply(`❌ "${judul}" sudah pernah masuk sebelumnya`);
     }
@@ -113,18 +110,15 @@ client.on('interactionCreate', async interaction => {
       channel.send({ embeds: [embed] });
     }
 
-    interaction.reply(`${interaction.user} ✅ Permintaan "${judul}" berhasil dimasukkan. Join ke map untuk menikmati.`);
+    return interaction.reply(`${interaction.user} ✅ Permintaan "${judul}" berhasil dimasukkan. Join ke map untuk menikmati.`);
   }
 
-  // ========================
-  // COMMAND /list
-  // ========================
   if (interaction.commandName === 'list') {
     if (storage.requests.length === 0) {
-      return interaction.reply("📭 Belum ada request lagu");
+      return interaction.reply('📭 Belum ada request lagu');
     }
 
-    const max = 30; // tampilkan maksimal 30
+    const max = 30;
     const shown = storage.requests.slice(0, max);
     const description = shown.map((item, i) => {
       const linkPart = item.link ? ` - [link](${item.link})` : '';
@@ -137,16 +131,12 @@ client.on('interactionCreate', async interaction => {
       .setFooter({ text: `Total aktif: ${storage.requests.length}` })
       .setTimestamp();
 
-    interaction.reply({ embeds: [embed] });
+    return interaction.reply({ embeds: [embed] });
   }
 
-  // ========================
-  // COMMAND /done (admin)
-  // ========================
   if (interaction.commandName === 'done') {
     const judul = interaction.options.getString('judul').toLowerCase();
 
-    // cek permission admin
     const memberPerms = interaction.member.permissions;
     if (!memberPerms || !memberPerms.has(PermissionsBitField.Flags.Administrator)) {
       return interaction.reply('❌ Hanya admin yang dapat menggunakan perintah ini');
@@ -158,11 +148,10 @@ client.on('interactionCreate', async interaction => {
     }
 
     const [removed] = storage.requests.splice(idx, 1);
-    const doneEntry = Object.assign({}, removed, { doneBy: interaction.user.tag, doneAt: new Date().toISOString() });
+    const doneEntry = { ...removed, doneBy: interaction.user.tag, doneAt: new Date().toISOString() };
     storage.done.push(doneEntry);
     fs.writeFileSync('./data.json', JSON.stringify(storage, null, 2));
 
-    // kirim notifikasi ke channel
     const channel = await client.channels.fetch(CHANNEL_ID);
     if (channel) {
       const embed = new EmbedBuilder()
@@ -176,12 +165,9 @@ client.on('interactionCreate', async interaction => {
       channel.send({ embeds: [embed] });
     }
 
-    interaction.reply(`✅ "${removed.judul}" telah dihapus dari list dan disimpan sebagai selesai`);
+    return interaction.reply(`✅ "${removed.judul}" telah dihapus dari list dan disimpan sebagai selesai`);
   }
 
-  // ========================
-  // COMMAND /doneall (admin) - tandai semua sebagai selesai
-  // ========================
   if (interaction.commandName === 'doneall') {
     const memberPerms = interaction.member.permissions;
     if (!memberPerms || !memberPerms.has(PermissionsBitField.Flags.Administrator)) {
@@ -207,7 +193,7 @@ client.on('interactionCreate', async interaction => {
       channel.send({ embeds: [embed] });
     }
 
-    interaction.reply(`✅ Berhasil menandai semua (${count}) request sebagai selesai`);
+    return interaction.reply(`✅ Berhasil menandai semua (${count}) request sebagai selesai`);
   }
 });
 
