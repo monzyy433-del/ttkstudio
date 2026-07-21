@@ -1,0 +1,38 @@
+{
+  "requests": [
+    {
+      "judul": "kanitu",
+      "link": "linknya nih",
+      "user": "madcok."
+    },
+    {
+      "judul": "test",
+      "link": "w",
+      "user": "madcok.",
+      "requestedAt": "2026-07-21T11:50:54.965Z"
+    },
+    {
+      "judul": "favoritgirl",
+      "link": "https://www.youtube.com/watch?v=oHeQtFCeGlU&list=RDoHeQtFCeGlU&start_radio=1",
+      "user": "madcok.",
+      "requestedAt": "2026-07-21T12:02:27.632Z"
+    }
+  ],
+  "done": [
+    {
+      "judul": "makan",
+      "link": "test",
+      "user": "madcok.",
+      "doneBy": "madcok.",
+      "doneAt": "2026-07-21T11:53:25.464Z"
+    },
+    {
+      "judul": "makaan",
+      "link": "a",
+      "user": "madcok.",
+      "requestedAt": "2026-07-21T11:52:30.238Z",
+      "doneBy": "madcok.",
+      "doneAt": "2026-07-21T11:53:58.201Z"
+    }
+  ]
+}
